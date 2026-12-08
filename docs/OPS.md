@@ -90,6 +90,45 @@ pin to the source file's inode at container creation. Most editors
 creates a new inode. The container keeps seeing the old content until it's
 recreated.
 
+## Instance config change — 2026-12-08 17:55 UTC (the owner's request): + `qwen4-max`, + `glm-5.4`, `kimi-k3` → `kimi-k3.1-pro`
+
+The owner (8 Dec ~17:05 UTC): add `qwen4-max` and `glm-5.4` on the Token Plan address
+`https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`, and replace `moonshotai/kimi-k3` (OpenRouter) with
+`kimi-k3.1-pro` on Alibaba's pay-as-you-go address `https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1`
+("The pay-as-you-go address is for kimi-k3.1-pro"). The same day the owner kept every automated qwen job on the Token Plan
+(Alibaba support told the owner our use is fine), so the planned pay-per-use key switch is cancelled.
+
+- **Host.** `qwencloudapi.com` is Alibaba's QwenCloud API domain: named on docs.qwencloud.com (linked from www.qwencloud.com,
+  which Alibaba Cloud's 16 Nov 2026 qwen4-max press release links); OV TLS certificate for Alibaba (China) Technology Co., Ltd.
+  Alibaba Cloud's own Model Studio pages do not name it.
+- **Keys** (status-only `GET /models`, redirects refused so the key cannot follow a redirect, 17:53 UTC): `BAILIAN_API_KEY`
+  (Token Plan, `sk-sp-`) at the Token Plan host → 200, 33 models, `qwen4-max` and `glm-5.4` listed; `DASHSCOPE_API_KEY` (an older
+  `sk-` Model Studio Singapore key) at the qwencloudapi host → 200, 108 models, `kimi-k3.1-pro` listed (also 200 at
+  dashscope-intl). The gateway container's `DASHSCOPE_API_KEY` equals `.env`'s (fingerprints compared, not printed).
+- **Entries** (backup and kit: `~/deer-flow-sync-backups/20261208-models/`; research with vendor URLs in `research_*.md`):
+  - `kimi-k3.1-pro`: `PatchedChatDeepSeek` with **`api_base`** (with `base_url` this adapter ignores the address and sends the key
+    to api.deepseek.com — a YAML comment says so), `reasoning:` contract — thinking required, history preserve, effort
+    low/medium/high/max with **default high** (Alibaba's default is max; title, summary and subagent calls use the default),
+    no temperature (Alibaba fixes 1.0 / top_p 0.95 and rejects other values), `max_tokens` 131072.
+  - `qwen4-max`: `ChatOpenAI` like `qwen3.8-max`, `supports_reasoning_effort: true`, thinking-off template
+    `enable_thinking: false` + `reasoning_effort: none`, temperature 0.5 (like the 3.x entries, so the 16–18 Dec comparison is
+    like-for-like), `max_tokens` 131072 (for qwen4-max it covers thinking + answer).
+  - `glm-5.4`: `PatchedChatDeepSeek` with **`api_base`**, thinking required (GLM-5.4 cannot turn it off), effort low/high/max,
+    **default high**, no temperature, `max_tokens` 131072.
+- **Tests** (host venv, DeerFlow's own loader + factory on the candidate file, `max_retries` 0, the built client's host and key
+  variable checked before each call; 17:55 UTC): qwen4-max thinking on 2.0 s and off 1.1 s, glm-5.4 0.8 s, kimi-k3.1-pro 1.0 s —
+  all answered "OK", finish=stop. glm-5.4 returned no reasoning text for the one-word prompt.
+- **Live.** Written IN PLACE 17:55:34 UTC (inode 536614 kept; md5 `b6c7df73…` → `4c1eaa6a…`); the container sees the new
+  md5 and its loader lists 8 models; the running gateway reloads on the file's mtime at its next config read (no restart).
+  Gist `config.yaml` + `ops-private.md` refreshed 17:56 UTC.
+- **Effects of the rename.** A web thread that remembered `kimi-k3` falls back to the default model; `--single-model kimi-k3`
+  in LGI Stage 1 now fails — use `kimi-k3.1-pro`.
+- **Open (untested):** a tool-call turn without `reasoning_content` in a kimi/glm history (e.g. a thread switched mid-way from a
+  qwen model) — `PatchedChatDeepSeek` adds the empty placeholder only for the DeepSeek dialect and api.moonshot.cn.
+  Watch the first real kimi/glm runs.
+- **Rollback:** write `~/deer-flow-sync-backups/20261208-models/live_config_snapshot.yaml` back IN PLACE (same inode), e.g.
+  `python3 -c "d=open(SNAP,'rb').read(); f=open('/home/brandon/deer-flow/config.yaml','r+b'); f.write(d); f.truncate()"`.
+
 ## Instance config change — 2026-10-13 (DEPLOYED 04:42–04:51 UTC on the owner's instruction): database login `doadmin` → `deerflow_app`
 Why: a doadmin password of THIS cluster was printed into a local agent transcript on 12 Oct 2026 (cause fixed); the owner
 approved changing it ("you can change password of DeerFlow's database", 13 Oct). DigitalOcean manages `doadmin` and may put
@@ -339,7 +378,8 @@ snapshot.
 > ~/deer-flow-sync-backups/review-ec189ccd2/ (REVIEW_2026-11-24_upstream_ec189ccd2.md; the prepared kits in kits/). The owner
 > chose to **wait until the December release cycle is over and sync on Tue 15 Dec 2026** (backup days Fri 18, Mon 21 and Tue
 > 22 Dec), after a delta review of what upstream adds by then (the owner, 8 Dec: the sync stays Tue 15 Dec; its preparation
-> starts Thu 10 Dec; the qwen pay-per-use key switch runs Fri 11–Mon 14 Dec, so config.yaml changes once). To act on at that sync:
+> starts Thu 10 Dec; the qwen pay-per-use key switch was CANCELLED by the owner on 8 Dec — the automated jobs stay on the Token
+> Plan; config.yaml changed on 8 Dec instead, see 'Instance config change — 2026-12-08'). To act on at that sync:
 > - **#8248 (`25a744a99`) made the per-tool frequency warning and stop observe-only.** The 'Stop calling tools and produce your
 >   final answer now' nudge after 30 calls of one tool type is gone upstream (measured offline: the tip runs 60 search rounds
 >   where this build answers after 30). Carry it (prepared: option a2 plus a tripwire test) and record it under 'Runtime
