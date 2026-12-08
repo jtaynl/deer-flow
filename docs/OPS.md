@@ -351,7 +351,12 @@ snapshot.
 > - The sync launcher's hard gates are pinned to the 11 Nov facts (next 16.4.1, the table counts, the migration files, its days,
 >   the deleted frequency constant read by the 3b probe): build v4.
 > - Voice input (#8286): the microphone now shows only with a `voice_input:` block (an OpenAI-compatible transcription
->   service). The owner wants it kept: configure it at the sync. The new Share button stays as upstream ships it (no carry).
+>   service). The owner wants it kept (yes, 4 Dec 2026): configure it at the sync with OpenRouter's
+>   /api/v1/audio/transcriptions (base_url https://openrouter.ai/api/v1, the existing OPENROUTER_API_KEY by env var), model
+>   `openai/gpt-transcribe` (cheaper fallback `openai/whisper-large-v3-turbo`), one live test. The new Share button stays as
+>   upstream ships it (no carry).
+> - Firecrawl v1 ends 10 Dec 2026 15:00 UTC (the gateway is already on v2): v2 serves a cached copy up to 2 days old, so at
+>   the sync pass `max_age=0` in community/wri_chained_fetch/tools.py `_run_firecrawl` (with a test).
 > - Re-skin: two locale conflicts (take upstream's voice string; rebrand the new extensions guide hint to 'WRI AI').
 >
 > **(History.) 7 Nov 2026 — the hold is over.** The LGI October 2026 edition was released on 7 Nov at 08:26:59 UTC, so the freeze
