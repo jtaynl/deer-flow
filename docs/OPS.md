@@ -126,6 +126,10 @@ The owner (8 Dec ~17:05 UTC): add `qwen4-max` and `glm-5.4` on the Token Plan ad
 - **Open (untested):** a tool-call turn without `reasoning_content` in a kimi/glm history (e.g. a thread switched mid-way from a
   qwen model) — `PatchedChatDeepSeek` adds the empty placeholder only for the DeepSeek dialect and api.moonshot.cn.
   Watch the first real kimi/glm runs.
+- **Web-added duplicates removed (owner, 8 Dec ~18:00 UTC: 'Yes it was me. You can remove them').** The owner had added
+  `qwen4-max` and `glm-5.4` in Settings → Models at 17:00–17:02 UTC (both saved DISABLED, each with a stored key). The UI can
+  only disable, not delete; they were the only entries, so `/app/backend/.deer-flow/managed-models/catalog.enc` was removed
+  inside the gateway at 18:01 UTC (no copy kept: it held a key). Managed entries now 0; the encryption `key` file stays.
 - **Rollback:** write `~/deer-flow-sync-backups/20261208-models/live_config_snapshot.yaml` back IN PLACE (same inode), e.g.
   `python3 -c "d=open(SNAP,'rb').read(); f=open('/home/brandon/deer-flow/config.yaml','r+b'); f.write(d); f.truncate()"`.
 
