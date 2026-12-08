@@ -338,7 +338,8 @@ snapshot.
 > 24 Nov), 284 commits, with 8 migrations 0053–0060. The review is saved in
 > ~/deer-flow-sync-backups/review-ec189ccd2/ (REVIEW_2026-11-24_upstream_ec189ccd2.md; the prepared kits in kits/). The owner
 > chose to **wait until the December release cycle is over and sync on Tue 15 Dec 2026** (backup days Fri 18, Mon 21 and Tue
-> 22 Dec), after a delta review of what upstream adds by 8–11 Dec. To act on at that sync:
+> 22 Dec), after a delta review of what upstream adds by then (the owner, 8 Dec: the sync stays Tue 15 Dec; its preparation
+> starts Thu 10 Dec; the qwen pay-per-use key switch runs Fri 11–Mon 14 Dec, so config.yaml changes once). To act on at that sync:
 > - **#8248 (`25a744a99`) made the per-tool frequency warning and stop observe-only.** The 'Stop calling tools and produce your
 >   final answer now' nudge after 30 calls of one tool type is gone upstream (measured offline: the tip runs 60 search rounds
 >   where this build answers after 30). Carry it (prepared: option a2 plus a tripwire test) and record it under 'Runtime
