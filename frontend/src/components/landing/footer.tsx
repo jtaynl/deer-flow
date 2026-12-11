@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import type { Locale } from "@/core/i18n/locale";
 import { cn } from "@/lib/utils";
 
 const FOOTER_LINKS = {
@@ -18,7 +19,14 @@ const FOOTER_LINKS = {
   ],
 };
 
-export function Footer({ className }: { className?: string }) {
+// `locale` is accepted because the blog and docs layouts pass it (upstream #8688);
+// the WRI footer is English-only and ignores it.
+export function Footer({
+  className,
+}: {
+  className?: string;
+  locale?: Locale;
+}) {
   const year = new Date().getFullYear();
   return (
     <footer className={cn("w-full bg-[#0a1628] text-white", className)}>

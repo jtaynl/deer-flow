@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, cast
 
 from app.channels.base import Channel, ChannelUnavailable, attachment_delivery_text
-from app.channels.commands import is_known_channel_command
+from app.channels.commands import is_known_channel_command, strip_leading_mentions
 from app.channels.connection_identity import attach_connection_identity
 from app.channels.message_bus import (
     InboundMessage,
@@ -447,7 +447,11 @@ class WeComChannel(Channel):
             return False
 
         media_type = "image" if attachment.is_image else "file"
-        size_limit = 2 * 1024 * 1024 if attachment.is_image else 20 * 1024 * 1024
+        # aibot media upload limits: image 10 MB, voice 2 MB, video 10 MB,
+        # file 20 MB (https://developer.work.weixin.qq.com/document/path/101917).
+        # The image cap used to be 2 MB — the voice limit — which dropped every
+        # 2-10 MB image before it was uploaded.
+        size_limit = 10 * 1024 * 1024 if attachment.is_image else 20 * 1024 * 1024
         if attachment.size > size_limit:
             logger.warning(
                 "[WeCom] %s too large (%d bytes), skipping: %s",
@@ -583,7 +587,22 @@ class WeComChannel(Channel):
             if handled:
                 return
 
-        inbound_type = InboundMessageType.COMMAND if is_known_channel_command(text) else InboundMessageType.CHAT
+        # WeCom group chats deliver "@bot /new" with the mention left in the text
+        # (Slack/Discord strip their own bot mention upstream). Skip a leading
+        # mention only for the command path so ordinary chat keeps any @mentions
+        # intact for the agent; the stripped form also flows into the inbound so
+        # ChannelManager._handle_command parses the bare command. Mirrors
+        # DingTalkChannel / FeishuChannel.
+        #
+        # This drops *any* leading mention, not only the bot's: WeCom text
+        # mentions carry display names, so the frame's `aibotid` cannot be
+        # matched against them and "@alice /status" is indistinguishable from
+        # "@bot /status". Feishu and DingTalk accept the same tradeoff;
+        # test_member_mention_before_a_command_also_classifies pins it.
+        command_text = strip_leading_mentions(text)
+        inbound_type = InboundMessageType.COMMAND if is_known_channel_command(command_text) else InboundMessageType.CHAT
+        if inbound_type is InboundMessageType.COMMAND:
+            text = command_text
         inbound_metadata: dict[str, Any] = {
             "aibotid": body.get("aibotid"),
             "chattype": body.get("chattype"),
@@ -690,13 +709,8 @@ class WeComChannel(Channel):
         if self._connection_repo is None or not code:
             return False
 
-        state = await self._connection_repo.consume_oauth_state(provider="wecom", state=code)
-        if state is None:
-            await self._send_connection_reply(frame, await self._connect_reply_text("invalid_code"))
-            return True
-
         if not user_id:
-            await self._send_connection_reply(frame, await self._connect_reply_text("incomplete", owner_user_id=state["owner_user_id"]))
+            await self._send_connection_reply(frame, await self._connect_reply_text("incomplete"))
             return True
 
         body = frame.get("body", {}) or {}
@@ -706,11 +720,11 @@ class WeComChannel(Channel):
         if chattype == "group":
             chatid = str(body.get("chatid") or "").strip()
             if not chatid:
-                await self._send_connection_reply(frame, await self._connect_reply_text("incomplete", owner_user_id=state["owner_user_id"]))
+                await self._send_connection_reply(frame, await self._connect_reply_text("incomplete"))
                 return True
             workspace_id = _group_workspace_id(aibotid, chatid)
             raw_group_name = str(body.get("chatname") or body.get("group_name") or "").strip()
-            workspace_name = notification_group_display_name(state.get("metadata")) or raw_group_name[:256] or None
+            workspace_name = raw_group_name[:256] or None
             metadata: dict[str, Any] = {
                 "aibotid": aibotid,
                 "chattype": "group",
@@ -722,16 +736,21 @@ class WeComChannel(Channel):
                 "aibotid": workspace_id,
                 "chattype": chattype,
             }
-        await self._connection_repo.upsert_connection(
-            owner_user_id=state["owner_user_id"],
+        confirmation = await self._connection_repo.confirm_binding(
             provider="wecom",
+            state=code,
             external_account_id=user_id,
             workspace_id=workspace_id,
+            platform_event_id=str(body.get("msgid") or "") or None,
             workspace_name=workspace_name,
+            workspace_name_from_attempt=notification_group_display_name if chattype == "group" else None,
             metadata=metadata,
-            status="connected",
         )
-        await self._send_connection_reply(frame, await self._connect_reply_text("connected", owner_user_id=state["owner_user_id"]))
+        if confirmation is None:
+            text = await self._connect_reply_text("invalid_code")
+        else:
+            text = await self._connect_reply_text("already_processed" if confirmation.replayed else "connected", owner_user_id=confirmation.owner_user_id)
+        await self._send_connection_reply(frame, text)
         return True
 
     async def _send_connection_reply(self, frame: dict[str, Any], text: str) -> None:
