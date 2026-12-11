@@ -36,10 +36,11 @@ switching ``config.yaml`` from ``use: deerflow.community.jina_ai.tools:web_fetch
 Jina rung is the Jina tool itself (same ``JinaClient.crawl`` call — ``return_format="html"``, ``timeout``,
 ``proxy``, ``trust_env`` — same ``ReadabilityExtractor`` off the event loop via ``asyncio.to_thread``, same
 ``# <title>\n\n<markdown>`` document capped at ``max_chars``), so with ``tiers: [jina]`` a successful
-fetch is byte-identical to the Jina tool's. The Firecrawl rung closes the per-call client's pooled async
-HTTP client after every call (upstream fix #6013, ``5312271f`` — in ``local-fixes`` since the 2 Oct 2026 sync;
-mirrored here rather than imported, so this module never depends on the stock tool's private helper);
-teardown is best-effort and never masks the rung's own result.
+fetch is the same fetch and extraction as the Jina tool's, with no truncation or escalation note
+(upstream #8788 added both to the Jina tool's output, not to this rung). The Firecrawl rung closes the
+per-call client's pooled async HTTP client after every call (upstream fix #6013, ``5312271f`` — in
+``local-fixes`` since the 2 Oct 2026 sync; mirrored here rather than imported, so this module never depends
+on the stock tool's private helper); teardown is best-effort and never masks the rung's own result.
 
 ``config.yaml`` stanza (every key optional; defaults shown; ``$VAR`` references resolve from ``.env``)::
 
@@ -391,7 +392,9 @@ async def _run_firecrawl(url: str, config: LadderConfig) -> RungResult:
         return RungResult(reason="skipped (FIRECRAWL_API_KEY not set and no firecrawl_api_key configured)", skipped=True)
     client = _get_firecrawl_client(api_key=api_key, api_url=config.firecrawl_base_url)
     try:
-        result = await asyncio.wait_for(client.scrape(url, formats=["markdown"]), timeout=config.fallback_timeout)
+        # max_age=0: always a fresh scrape. Without it Firecrawl v2 may serve a cached copy from the last
+        # 4 hours (firecrawl-py default maxAge 14,400,000 ms). Firecrawl v1 ended 10 Dec 2026; docs/OPS.md.
+        result = await asyncio.wait_for(client.scrape(url, formats=["markdown"], max_age=0), timeout=config.fallback_timeout)
     finally:
         await _aclose_firecrawl_client(client)
     metadata = getattr(result, "metadata", None)

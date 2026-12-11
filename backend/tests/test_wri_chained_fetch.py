@@ -60,6 +60,17 @@ def _clean_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_url_log_redaction(caplog):
+    """A Gateway-lifespan test that ran earlier leaves the URL redaction filter on root handlers (upstream #8362's
+    test_subagent_batch_shutdown_timeout.py); these assertions read the ladder's own url= field."""
+    from deerflow.logging_config import UrlRedactionFilter
+
+    for handler in [*logging.root.handlers, caplog.handler]:
+        for item in [f for f in handler.filters if isinstance(f, UrlRedactionFilter)]:
+            handler.removeFilter(item)
+
+
 @pytest.fixture
 def configure(monkeypatch):
     """Install a real ``ToolConfig`` for ``web_fetch`` (defaults immediately; call it again to override)."""
@@ -258,6 +269,36 @@ async def test_readability_is_offloaded_to_a_thread(ladder, monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_firecrawl_rung_asks_the_real_sdk_for_a_fresh_copy(monkeypatch):
+    """WRI: without maxAge 0 Firecrawl v2 may serve a cached copy from the last 4 hours (firecrawl-py default maxAge
+    14,400,000 ms). Drive the real SDK client through the rung (only its HTTP post is replaced, offline) and check the
+    JSON it would send."""
+    monkeypatch.setenv("FIRECRAWL_API_KEY", FIRECRAWL_KEY)
+    clients = []
+    real_factory = chained._get_firecrawl_client
+
+    def factory(api_key, api_url):
+        client = real_factory(api_key=api_key, api_url=api_url)
+        sent = []
+
+        async def post(endpoint, data, *args, **kwargs):
+            sent.append((endpoint, data))
+            return SimpleNamespace(status_code=200, json=lambda: {"success": True, "data": {"markdown": LONG_TEXT, "metadata": {"title": "Fetched Page", "statusCode": 200}}})
+
+        monkeypatch.setattr(client._v2_client.async_http_client, "post", post)
+        clients.append(sent)
+        return client
+
+    monkeypatch.setattr(chained, "_get_firecrawl_client", factory)
+    result = await chained._run_firecrawl(URL, LadderConfig())
+    assert [endpoint for endpoint, _ in clients[0]] == ["/v2/scrape"]
+    payload = clients[0][0][1]
+    assert payload["url"] == URL and payload["formats"] == ["markdown"]
+    assert payload["maxAge"] == 0
+    assert LONG_TEXT in str(result)
+
+
+@pytest.mark.anyio
 async def test_jina_error_string_falls_back_to_firecrawl_and_closes_its_pool(ladder, caplog):
     ladder.jina.response = JINA_READ_TIMEOUT
 
@@ -266,7 +307,7 @@ async def test_jina_error_string_falls_back_to_firecrawl_and_closes_its_pool(lad
 
     assert result == f"# Fetched Page\n\n{LONG_TEXT}"
     assert ladder.firecrawl.factory_calls == [{"api_key": FIRECRAWL_KEY, "api_url": None}]
-    assert ladder.firecrawl.client.calls == [(URL, {"formats": ["markdown"]})]
+    assert ladder.firecrawl.client.calls == [(URL, {"formats": ["markdown"], "max_age": 0})]
     ladder.firecrawl.client.close.assert_awaited_once()
     assert ladder.tavily.factory_calls == []
     assert "tier=jina outcome=fail reason=Request to Jina API failed: ReadTimeout: The read operation timed out" in caplog.text
