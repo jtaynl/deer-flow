@@ -90,6 +90,27 @@ pin to the source file's inode at container creation. Most editors
 creates a new inode. The container keeps seeing the old content until it's
 recreated.
 
+## Instance config change — 2026-12-18 11:53 UTC (the owner's run): `kimi-k3.1-pro` → the Token Plan, + `qwen3.8-flash`, + `deepseek-v4.1-flash`
+
+The owner's decisions: 11 Dec (Kimi K3.1 Pro to the Token Plan, straight after the 55576b218 sync) and 15 Dec (add DeepSeek V4.1
+Flash and Qwen3.8 Flash). One owner-run step, after the sync's DONE and the owner's look: the kit
+`~/.local/state/wri-scratch-keep/deerflow_models_20261218/` (`add_models.sh`; RUNBOOK.txt; Claude never runs it).
+
+- **config.yaml `253bbd7b` → `f7159406`** (10,939 → 12,133 bytes), written in place, inode 536614 kept, no restart (mtime
+  reload); backup `~/deer-flow-sync-backups/20261218-models/config.yaml.before-apply-20261218T115314Z`. The edit's own checks:
+  the kimi entry differs in exactly 3 lines (`display_name`, `api_key`, `api_base`); the other 7 models and 36 top-level keys
+  equal; 8 → 10 models; the default stays `deepseek-v4-pro`.
+- **Entries** (all `$BAILIAN_API_KEY` at `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`):
+  `kimi-k3.1-pro` (`PatchedChatDeepSeek`, `api_base`, `max_tokens` 131072; was QwenCloud pay-as-you-go with
+  `DASHSCOPE_API_KEY` since 8 Dec); `qwen3.8-flash` (`ChatOpenAI`, `max_tokens` 65536 — the API refuses above 131072;
+  thinking supported, no effort levels; its thinking is not shown in the app, like the other Qwen entries);
+  `deepseek-v4.1-flash` (`PatchedChatDeepSeek`, `max_tokens` 65536; thinking shown). Settings tested 15 Dec in a throwaway
+  container of the `:sync-55576b21` image with the app's own loader (thinking on/off, a tool call and the turn after it).
+- **The three test calls** (inside the gateway, the app's loader and factory): Qwen3.8 Flash OK 1.1 s, DeepSeek V4.1 Flash OK
+  0.6 s, Kimi K3.1 Pro OK 1.6 s. Gateway log after: no error line.
+- **Undo** (owner): the same command + ` undo` → `253bbd7b` byte for byte. Kimi only back to pay-as-you-go: the 15 Dec kit's
+  `kimi_tokenplan_edit.py --revert --expect-md5 f7159406…`. The gist's config.yaml copy = `f7159406`.
+
 ## Instance config change — 2026-12-08 17:55 UTC (the owner's request): + `qwen4-max`, + `glm-5.4`, `kimi-k3` → `kimi-k3.1-pro`
 
 The owner (8 Dec ~17:05 UTC): add `qwen4-max` and `glm-5.4` on the Token Plan address
