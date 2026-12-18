@@ -368,7 +368,14 @@ snapshot.
 
 ## Upstream sync workflow
 
-> **11 Nov 2026 — newest sync record: '### 2026-11-11 sync'** (600 commits; merge `eee787dc8` (`main`@`a73a94a6a`) + the
+> **18 Dec 2026 — newest sync record: '### 2026-12-18 sync'** (pin B `55576b218`, 538 commits past `a73a94a6a`; merge
+> `516427a2d` + the chained-fetch carry `7f807729d`; alembic 0052 → 0066; in the dated sync log further down — search for the
+> date). Rollback, on Claude's word only: the v4 launcher's `rollback` (`/home/brandon/wri-deerflow-sync-v4-launcher`) — the
+> database step `kit/rollback_downgrade_0066_to_0052.py` (rehearsed on a PG 18.7 replica), then the `:pre-sync-55576b21`
+> images (gateway `40ec3dcc755a`, frontend `94c8314c2e01`) and git tag `pre-sync-55576b21` (= `145f46643`), all kept until
+> the next sync. The 11 Nov paragraph below is history.
+>
+> **(History.) 11 Nov 2026 — then the newest sync record: '### 2026-11-11 sync'** (600 commits; merge `eee787dc8` (`main`@`a73a94a6a`) + the
 > sandbox carry `67fd7694b`; alembic 0041 → 0052; in the dated sync log further down — search for the date). Rollback, on
 > Claude's word only, as that record gives it: the sync launcher's `rollback` — the database step
 > `kit/rollback_downgrade_to_0041.py` (rehearsed on a PG18 replica), then the `:pre-sync-a73a94a6` images (gateway
@@ -386,7 +393,8 @@ snapshot.
 > Plan; config.yaml changed on 8 Dec instead, see 'Instance config change — 2026-12-08'). To act on at that sync:
 > - **#8248 (`25a744a99`) made the per-tool frequency warning and stop observe-only.** The 'Stop calling tools and produce your
 >   final answer now' nudge after 30 calls of one tool type is gone upstream (measured offline: the tip runs 60 search rounds
->   where this build answers after 30). Carry it (prepared: option a2 plus a tripwire test) and record it under 'Runtime
+>   where this build answers after 30). Carry it (carried since the 18 Dec 2026 sync as variant B — the 24 Nov kit, loop blob `42890c07` — plus a tripwire test;
+>   'option a2' was an earlier draft) and record it under 'Runtime
 >   behaviour'. The loop file needs the prepared blob-gated resolution: `git checkout --ours` breaks the gateway import.
 > - Model-visible changes with no switch (#7986 tool-result envelopes and a contract paragraph, the clarification and
 >   deep-research rewrites; #8248 shorter citations guidance; #8114 the summary prompt): step 3d (the chokepoint trio and a
@@ -400,8 +408,8 @@ snapshot.
 >   /api/v1/audio/transcriptions (base_url https://openrouter.ai/api/v1, the existing OPENROUTER_API_KEY by env var), model
 >   `openai/gpt-transcribe` (cheaper fallback `openai/whisper-large-v3-turbo`), one live test. The new Share button stays as
 >   upstream ships it (no carry).
-> - Firecrawl v1 ends 10 Dec 2026 15:00 UTC (the gateway is already on v2): v2 serves a cached copy up to 2 days old, so at
->   the sync pass `max_age=0` in community/wri_chained_fetch/tools.py `_run_firecrawl` (with a test).
+> - Firecrawl v1 ends 10 Dec 2026 15:00 UTC (the gateway is already on v2): v2 serves a cached copy up to 4 hours old (firecrawl-py's default maxAge), so at
+>   the sync pass `max_age=0` in community/wri_chained_fetch/tools.py `_run_firecrawl` (with a test) — done at the 18 Dec sync (`7f807729d`).
 > - Re-skin: two locale conflicts (take upstream's voice string; rebrand the new extensions guide hint to 'WRI AI').
 >
 > **(History.) 7 Nov 2026 — the hold is over.** The LGI October 2026 edition was released on 7 Nov at 08:26:59 UTC, so the freeze
@@ -1682,8 +1690,9 @@ Expect two JSON-RPC response lines — an `initialize` ack with
 Authoritative list — regenerate the raw file set with
 `git diff --name-only upstream/main...local-fixes`.
 
-**Two runtime behaviour patches are carried: the revert of upstream `80a71b09` (since 2026-10-14) and the removal of
-SandboxMiddleware's no-op model hooks (`67fd7694b`, since 2026-11-11)** (see "Runtime
+**Two runtime behaviour patches are carried: the loop-warning carry (the revert of upstream `80a71b09` since 2026-10-14;
+since the 2026-12-18 sync 'variant B', see the note under the table) and the removal of
+SandboxMiddleware's no-op model hooks (`67fd7694b`, since 2026-11-11; re-resolved at the 2026-12-18 sync)** (see "Runtime
 behaviour" below). The two bug hotfixes we once had were absorbed upstream (see "Absorbed" below). Everything else
 carried is **deployment config**, the **WRI re-skin**, or the fork-owned **chained `web_fetch`** module (its own section
 above; upstream never writes that path). All of it can conflict, so treat this list as the checklist after every sync.
@@ -1694,6 +1703,16 @@ above; upstream never writes that path). All of it can conflict, so treat this l
 | `agents/middlewares/loop_detection_middleware.py` (+ `backend/tests/test_loop_detection_middleware.py`, one README line, one middleware `AGENTS.md` line) | **upstream `80a71b09` (#6804) REVERTED** (`05883116`, 2026-10-14): the two warn-level loop messages read "…Stop calling tools and produce your final answer now…" again; since the 2026-11-11 sync the file is upstream `a73a94a6a` with #6804/#7588's wrap-up block removed and our two warning texts restored, #7742's nested-JSON fix kept (blob `05756d92`; never `git checkout --ours` it — that drops #7742); the tests byte-identical to `89c9f087` (`2283ded7`) | #6804's "Stop calling <tool> and wrap up … first write what you have collected so far to that file" made qwen3.7-plus write a file after the per-tool frequency warning and then resume researching → `GraphRecursionError` at 500 (Suez, 14 Oct). Research tasks here answer inline and run without subagents. **After every sync:** `git log <old-main>..<new-main> -- backend/packages/harness/deerflow/agents/middlewares/loop_detection_middleware.py`; both `_WARNING_MSG` and `_TOOL_FREQ_WARNING_MSG` must still contain "Stop calling tools and produce your final answer now"; if upstream edits those lines again, keep ours and re-run the qwen3.7-plus chokepoint smoke. Drop the patch only after that smoke passes with upstream's text. |
 | `backend/packages/harness/deerflow/sandbox/middleware.py` (+ `backend/tests/test_wri_sandbox_no_model_node.py`; skips added to `test_sandbox_prewarm.py`, `test_sandbox_middleware.py`, `test_bench_sandbox_prewarm.py`) | **upstream `16d36ccd2` (#6998)'s no-op `before_model`/`abefore_model` overrides DELETED** (`67fd7694b`, 2026-11-11), with the unused `start_sandbox_prewarm` import; the 7 upstream prewarm tests that need the hooks are skipped (one hangs without them) | with `sandbox.prewarm` off the hooks do nothing but add one graph step per research round (13 → 14; about 7 % fewer rounds at our recursion limits). The WRI test is a tripwire that fails if upstream's hooks come back; never set `sandbox.prewarm` while this is carried (it would be silently inert). **After every sync:** the step-3b 0052 probe must report no SandboxMiddleware model hooks. |
 | `backend/packages/harness/deerflow/community/wri_chained_fetch/` (+ `backend/tests/test_wri_chained_fetch.py`) | the chained `web_fetch` (Jina → Firecrawl → Tavily) | fork-owned and additive — see "WRI chained `web_fetch`" above |
+
+**Since the 2026-12-18 sync (pin `55576b218`):** the loop row is **variant B** (loop blob `42890c07`; its test `560bb435`;
+the tripwire `test_wri_loop_frequency_stop.py` `247c8aff`), a partial revert of upstream #8248 (`25a744a99`): warn after 30
+calls of one tool type with our two texts, stop at 50, `frequency_action: warn_and_stop` (probes: warned after 30,
+forced_stop, 49 tools, loop_capped; pure upstream: GraphRecursionError at 500). Upstream's INFO line 'Tool frequency
+metric reached' carries `{"action": "observe_only"}` by design — never gate on it; the real signals are the WARNING
+'Tool frequency warning' and the 'hard limit reached' lines. Upstream's docs (README index, docs/guide/sandbox.md,
+backend/docs/LOOP_DETECTION.md) describe wrap-up / observe-only behaviour this build does not do. The SandboxMiddleware
+row: a new conflict at this pin, resolved to blob `54f7301f`; 13 graph steps per research round (pure tip 14), no
+recursion-limit change. The chained-fetch row: + `max_age=0` on the Firecrawl rung (`7f807729d`).
 
 ### Deployment / infrastructure
 | Path | What we carry | Why |
@@ -1715,7 +1734,7 @@ only after a deliberate qwen3.7-plus chokepoint smoke (review-a73a94a6a).**
 | Path(s) | What we carry |
 | --- | --- |
 | `(auth)/login/page.tsx`, `(auth)/setup/page.tsx`, `(auth)/layout.tsx` | maroon `#7b1e2b` WRI skin + logo; **grafted upstream logic lives here too** — the remember-me control and `#4371`'s `setupStatusPhase` / `unavailable` mode |
-| **`core/i18n/locales/en-US.ts` + `zh-CN.ts`** | **"WRI AI", not "DeerFlow" — tally = lines containing 'WRI AI': 45 en / 44 zh (14 Oct 2026); keepers 'DeerFlow' 3 + 3** (history: 29 en + 28 zh; `8f25c2cf`/`448ec920` + 2026-08-24 sync added 4/locale: MCP-task retry strings `#4833`/`#4963`, scheduler queue text `#4918`) — notification, channels, memory, IM-bot blurbs, Lark-OAuth flow, skill install, shortcuts, agent save/load, SSO notice, remember-me, notification `testTitle`. Plus the disclaimer → `AI can make mistakes` (`be0139fa`) |
+| **`core/i18n/locales/en-US.ts` + `zh-CN.ts`** | **"WRI AI", not "DeerFlow" — tally = lines containing 'WRI AI': 47 en / 46 zh (18 Dec 2026; 45 / 44 from 14 Oct); keepers 'DeerFlow' 3 + 3** (history: 29 en + 28 zh; `8f25c2cf`/`448ec920` + 2026-08-24 sync added 4/locale: MCP-task retry strings `#4833`/`#4963`, scheduler queue text `#4918`) — notification, channels, memory, IM-bot blurbs, Lark-OAuth flow, skill install, shortcuts, agent save/load, SSO notice, remember-me, notification `testTitle`. Plus the disclaimer → `AI can make mistakes` (`be0139fa`) |
 | `core/agents/api.ts`, `core/sidecar/context.ts` | the two non-locale "DeerFlow" → "WRI AI" strings ("Could not reach the WRI AI backend.", the side-conversation "current WRI AI chat") |
 | `workspace/workspace-nav-menu.tsx` | nav **de-branding** — deerflow.tech / GitHub / issues / mailto links + the About item + Bug/Globe/Info/Mail/Github icons removed |
 | `workspace/workspace-header.tsx`, `workspace-container.tsx`, `settings/settings-dialog.tsx` | WRI chrome |
@@ -2439,6 +2458,76 @@ sg docker -c 'docker logs --since 5m deer-flow-gateway 2>&1 \
 - **Security:** #4987 restores sanitization in custom streamdown rehype chains (frontend render path) — taken.
 - **3a/3b:** clean boot, :2026 → 200, extensions_config.json md5 UNCHANGED (RW-mount watch), sentinel in sync, all invariants by instantiation (consolidation F / eviction confidence / authz F / heartbeat F / retrieval '' / plugins [] / subagent_batches F / head 0016).
 - **3c:** PW_STRONG PASS (first); chat×3 kimi/qwen/deepseek OK; sandbox bash `smoke-42` + present_files OK; subagent OK; thread-id 64 OK / 65 rejected; re-skin login 200 + WRI / 0 deerflow.tech / api 401; gateway log clean. (Smoke params per 08-24 lesson: recursion_limit 100, dot-free thread ids.)
+
+### 2026-12-18 sync — pin B `55576b218` (538 commits past `a73a94a6a`), merge `516427a2d` + carry `7f807729d`; 14 migrations 0052 → 0066
+- **The owner's word:** pin B chosen 10 Dec 2026 (the newest upstream before the January LGI run); "go ahead and sync"
+  11 Dec 05:14 UTC. Launcher v4 `/home/brandon/wri-deerflow-sync-v4-launcher` (MD5SUMS md5 `7cbce24a…`; built, reviewed and
+  verified GO 11 Dec). PREPARED 11 Dec 02:19:36–02:27:23 UTC, owner-run: merge `516427a2d` (17 conflicts gated: 11 content,
+  6 kept deleted; 5 reviewed replacements; 1 new upstream file kept deleted; the carry-B tripwire test added; 21 auto-merged
+  files as reviewed) + the chained-fetch carry `7f807729d` (the Firecrawl rung asks for `max_age=0`, with an SDK-level
+  test); images `:sync-55576b21` (gateway `fb8dda907492`, frontend `0924dce3e0b7`); rollback marks `:pre-sync-55576b21`
+  (= the running build: gateway `40ec3dcc755a`, frontend `94c8314c2e01`) + git tag `pre-sync-55576b21` (= `145f46643`);
+  unit tests in the new image 847 passed / 30 skipped (as reviewed); next 16.4.5; the way back's database step probed
+  read-only (at 0052; 14 steps down from 0066). PG 18.7 replica rehearsal 11 Dec 02:56 UTC = GO_WITH_NOTES (the replica
+  byte-identical to production's 0052; the way back after = before, twice) → `state/replica_ok`. Tue 15 Dec's go was typed
+  one minute after its window closed (refused, nothing changed); the backup day Fri 18 Dec was used.
+- **GO 2026-12-18 08:59:55 UTC, owner-run** (log `run_20261218T085955Z_go.log`): gate ok (upstream 160 commits past the
+  pin, no late revert unrecorded); database deerflow_app, 49 tables at 0052, PostgreSQL 18.7, read committed, no blocking
+  session; pre-flight 1,701 thread folders, 0 symlinks, 0 ids with capitals; before-state alembic `0052_batch_continuation`,
+  fingerprint `3fd12bcdcfe09946…`. config.yaml: the sync stanza appended in place (`4c1eaa6a` → **`253bbd7b`**, inode
+  536614 kept): `voice_input:` (OpenRouter `openai/gpt-transcribe` through the existing OPENROUTER_API_KEY; the owner's yes
+  of 4 Dec) and `projects.summaries_enabled: false`. **Restart** 09:00:29 → up after 43 s. **Route (a):** the folder-upgrade
+  marker `backend/.deer-flow/.user-thread-directories-v1` was written before the first boot, so upstream #8829's one-time
+  thread-folder move ran on nothing. Boot 0052 → 0066 in 14 steps, startup complete, no error line.
+- **Verified:** 4 containers up (gateway + redis healthy) on the new images, nginx `nginx:1.31.2-alpine`; `/`, `/login`,
+  `/setup` 200 with WRI branding, `/api/models` 401, the share page 200 with 'WRI AI', the anonymous shares API 404, the
+  public edge 401; OWNERSHIP_OK. 3b: schema in sync; the 0066 probe ok (our loop text twice, `warn_and_stop`, no
+  SandboxMiddleware model hooks, summaries / hitl / computer use off, voice input set, redis_mode standalone, Firecrawl
+  max_age=0, versions; registration unchanged); db after-check 60 tables (the 11 new ones empty), the trigger on, no strict
+  fencing, no run waiting for input.
+- **Battery 4 of 5 → HELD (soft) 09:45:42 UTC, as predicted:** PW_STRONG PASS, MCP_POOL_OK, LANG_OK, FIRECRAWL_OK;
+  `smoke_embedded_inside` failed twice on ONE check only — `chat:kimi-k3` "Model kimi-k3 not found in config" (0.0 s, no
+  network): the smoke file (md5 `eaf86e97`, line 24) still names the model retired on 8 Dec (now `kimi-k3.1-pro`, which the
+  0066 probe lists); every other smoke ok. **Next kit: rename it to kimi-k3.1-pro and re-pin the file.** The Firecrawl WARN
+  ('no tier=jina outcome=ok line') is the 11 Nov false alarm by construction again (the smoke prints only the Firecrawl rung
+  lines) — fix the smoke or the grep in the next kit.
+- **3d, the chokepoint trio** (qwen3.7-plus, `--no-fallback`, concurrently; `stage1_outputs_smoke_20261218_chokepoint/`):
+  Panama [OK] **1,490 s** (WARN: over the 1,044 s 'ran slow' limit), Suez [OK] 476.5 s, Hormuz [OK] 538.5 s, 8/8 blocks each.
+  Panama's output is valid (0 validation issues, 8 sub-indexes, regime Auction-rationed), with no transient LLM error and no
+  stream interruption logged: one slow run. **Watch the first January stage-1 times** (earlier trios: 14 Oct 696 / 721 /
+  726 s, 11 Nov 900 / 902 / 470 s). 3d(a), Singapore / Norway / Morocco through the Stage-1 orchestrator: exit 0, 3 results,
+  0 retries, ~12.5 min. After the research: 0 sandboxes, 0 owner keys; 0 quarantine / ownership / stop-timeout /
+  HARNESS GUARD / enrollment / producer / Readability / stream-interrupted lines; 'hitl_approval is not enabled' 1 (expected).
+- **Claude's look** 09:46–09:47 UTC (read-only: containers healthy, pages 200 with WRI branding, checkout `7f807729d`,
+  config `253bbd7b`, the launcher's seal OK) → KEEP, recorded in `state/reconciled` (= `soft_hold.md5`). **ACCEPT
+  11:02:15–11:02:31 UTC, owner-run** (log `run_20261218T110215Z_accept.log`; restarts nothing): nothing moved since the
+  hold; db 0066; the site as right after the restart. **Step 9:** local-fixes fast-forwarded to `7f807729d` (the live
+  checkout is on local-fixes); the local main marker → `55576b218`; extensions_config.json still `efba0945`. DONE 11:02:31.
+- **The owner's look** 11:42–11:46 UTC: logged in; 'use Python to work out 17 × 23' → 391 (19 s; one `python -c` call in a
+  new sandbox; `Sandbox ownership store: redis` once); a follow-up in Chinese in the same chat, **dictated with the
+  microphone** (`POST /api/voice-input/transcribe` 200 at 11:45:28, OpenRouter 200) → checked by repeated addition and
+  answered in Chinese (7 s); model glm-5.4 (Token Plan), Ultra mode; the per-turn token usage shows (input ≈36.7K). The
+  gateway log 11:02–11:48 UTC: error / traceback / 500 0, failed runs 0, producer 0, enrollment 0, Readability 0,
+  HARNESS GUARD 0, stream interruptions 0, transient LLM errors 0. One new WARNING at login, 'AUTH_JWT_SECRET is not set —
+  using an auto-generated secret persisted to .jwt_secret': upstream's new log line about the existing setup (the persisted
+  secret file is from 19 May 2026, unchanged, so sessions survive restarts); moving it into `.env` would be an owner-run
+  `.env` change and is not needed. **ACCEPTED — the sync stands.**
+- **Carried (the checklist; see 'Local patches'):** (a) the loop-warning carry, **variant B** (blob `42890c07`, tripwire
+  test); (b) the SandboxMiddleware model-hook removal (a new conflict, blob `54f7301f`; 13 steps per round); (c) the chained
+  `web_fetch` + `max_age=0` (`7f807729d`); (d) deployment files: Dockerfile and compose identical, deploy.sh = the tip plus
+  our 3 hunks; (e) the WRI re-skin: 'WRI AI' **47 en / 46 zh**, keepers 'DeerFlow' 3 / 3, the share page in WRI branding.
+  Instance config: voice input on (the microphone shows only with the `voice_input:` block; if it ever fails, the
+  model `openai/whisper-large-v3-turbo`); project summaries off; harness_guard off; **self-registration unchanged (on)** — no
+  change was chosen; the public app stays behind Caddy basic auth.
+- **Thread ids stay lowercase.** Route (a) skipped upstream #8829's one-time thread-folder upgrade (the marker), so a thread
+  id with capitals made later would need it: never create one by hand or by script (stage-1's `_san()` does not lowercase).
+- **Rollback target** (Claude's word only): the database back to 0052 (`kit/rollback_downgrade_0066_to_0052.py`) + the
+  `:pre-sync-55576b21` images + tag `pre-sync-55576b21`, through the v4 launcher's `rollback`; all kept until the next sync.
+- **Upstream after the pin** (checked 18 Dec 06:41 UTC): main `d204b6612`, 160 commits past the pin, 0 reverts, 0
+  advisories. It waits until after the January LGI release (new migrations 0067 + 0068, config_version 70; wanted:
+  `77d15401d` model fallback chains).
+- **Next, owner-run:** kimi-k3.1-pro → the Token Plan, + deepseek-v4.1-flash + qwen3.8-flash (config.yaml `253bbd7b` →
+  `f7159406`, 10 models; the default stays deepseek-v4-pro).
 
 ### 2026-11-11 sync — 600 commits, merge `eee787dc8` (`main`@`a73a94a6a`; 12 migrations 0041 → 0052) + carry `67fd7694b`
 - **GO 2026-11-11 07:34:49 UTC, owner-run** (`start_sync.sh go`; the owner's "Go ahead and sync, Wed 11 Nov" of 8 Nov), with the
