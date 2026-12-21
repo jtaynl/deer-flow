@@ -90,6 +90,13 @@ pin to the source file's inode at container creation. Most editors
 creates a new inode. The container keeps seeing the old content until it's
 recreated.
 
+## Instance config change — 2026-12-21 09:24 UTC (the owner's run): `memory.enabled` true → false
+
+- `config.yaml` `f7159406` → `57de6453e3d2f41ca7d856fb38340a9d` (12,134 bytes; one line), in place, inode 536614 kept, no restart (`memory.*`
+  hot-reloads). The stored memory files were cleared in the same run. Why, the kit and the undo: the private kit's RUNBOOK
+  (`~/.local/state/wri-scratch-keep/deerflow_notes_off_20261221/`). Gist `config.yaml` = `57de6453` (09:26 UTC, verified).
+  If memory is ever switched on again: restart the gateway first and give `memory.model` an explicit entry, never the default.
+
 ## Instance config change — 2026-12-18 11:53 UTC (the owner's run): `kimi-k3.1-pro` → the Token Plan, + `qwen3.8-flash`, + `deepseek-v4.1-flash`
 
 The owner's decisions: 11 Dec (Kimi K3.1 Pro to the Token Plan, straight after the 55576b218 sync) and 15 Dec (add DeepSeek V4.1
